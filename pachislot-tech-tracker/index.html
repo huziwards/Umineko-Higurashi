@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>技術介入ログ | うみねこ2・ひぐらし祭2</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="header-title-wrap">
+        <span class="header-badge">103%</span>
+        <div>
+          <h1 class="app-title">技術介入ログ</h1>
+          <p class="app-subtitle">うみねこ2・ひぐらし祭2 精度トラッカー</p>
+        </div>
+      </div>
+      <div class="header-pill" id="header-total-sessions">0稼働</div>
+    </header>
+
+    <main class="app-main">
+      <!-- ==================== 1. カウントタブ ==================== -->
+      <section id="tab-count" class="tab-panel active" aria-label="実戦カウント">
+        <div class="card session-meta-card">
+          <div class="machine-switch" role="group" aria-label="機種選択">
+            <button type="button" class="machine-btn active" data-machine="umineko2">
+              <span class="dot umineko"></span>うみねこ2
+            </button>
+            <button type="button" class="machine-btn" data-machine="higurashi2">
+              <span class="dot higurashi"></span>ひぐらし祭2
+            </button>
+          </div>
+          <div class="meta-inputs">
+            <label class="field">
+              <span>日付</span>
+              <input type="date" id="draft-date">
+            </label>
+            <label class="field">
+              <span>総G数(任意)</span>
+              <input type="number" id="draft-games" inputmode="numeric" min="0" placeholder="例: 4500">
+            </label>
+          </div>
+          <label class="field field-full">
+            <span>メモ(任意)</span>
+            <textarea id="draft-memo" rows="2" maxlength="300" placeholder="店舗・設定示唆・出玉や感想など"></textarea>
+          </label>
+          <div class="photo-attach-row">
+            <button type="button" id="btn-add-draft-photo" class="btn secondary photo-add-btn">
+              📷 写真を追加（最大4枚）
+            </button>
+            <span class="photo-hint" id="draft-photo-count">0 / 4枚</span>
+            <input type="file" id="draft-photo-input" accept="image/*" multiple hidden>
+          </div>
+          <div id="draft-photo-preview" class="photo-strip hidden"></div>
+        </div>
+
+        <!-- リアルタイムサマリー -->
+        <div class="live-summary">
+          <div class="live-metric">
+            <span class="live-label">純ビタ精度(①③④)</span>
+            <strong class="live-value gold" id="live-pure-rate">--.-%</strong>
+            <span class="live-sub" id="live-pure-count">0 / 0</span>
+          </div>
+          <div class="live-metric">
+            <span class="live-label">今回欠損(①④)</span>
+            <strong class="live-value crimson" id="live-loss">0枚</strong>
+            <span class="live-sub" id="live-impact-rate">主要 --.-%</span>
+          </div>
+          <div class="live-metric">
+            <span class="live-label">ART50G達成</span>
+            <strong class="live-value emerald" id="live-art50-rate">--.-%</strong>
+            <span class="live-sub" id="live-art50-count">0 / 0</span>
+          </div>
+        </div>
+
+        <!-- 4項目のカウンター -->
+        <div class="counter-grid">
+          <!-- ① ART突入難易度高 -->
+          <div class="card counter-card" data-accent="crimson">
+            <div class="counter-head">
+              <div>
+                <h2 class="counter-title">① ART突入（難易度高）</h2>
+                <p class="counter-desc">ビタ成功で30G→50G / ミスで<strong>-50枚</strong></p>
+              </div>
+              <div class="counter-stat" id="stat-artHigh">--.-% (0/0)</div>
+            </div>
+            <div class="counter-actions two-col">
+              <div class="tap-group">
+                <button type="button" class="tap-btn success" data-key="artHighSuccess" data-delta="1">
+                  <span class="tap-label">成功</span>
+                  <span class="tap-num" id="val-artHighSuccess">0</span>
+                </button>
+                <button type="button" class="undo-btn" data-key="artHighSuccess" data-delta="-1" aria-label="①成功を1つ戻す">-1</button>
+              </div>
+              <div class="tap-group">
+                <button type="button" class="tap-btn fail" data-key="artHighFail" data-delta="1">
+                  <span class="tap-label">ミス (-50枚)</span>
+                  <span class="tap-num" id="val-artHighFail">0</span>
+                </button>
+                <button type="button" class="undo-btn" data-key="artHighFail" data-delta="-1" aria-label="①ミスを1つ戻す">-1</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ④ BIG中ビタ -->
+          <div class="card counter-card" data-accent="gold">
+            <div class="counter-head">
+              <div>
+                <h2 class="counter-title">④ BIG中ビタ</h2>
+                <p class="counter-desc">メイン実力指標 / ミスで<strong>-10枚</strong></p>
+              </div>
+              <div class="counter-stat" id="stat-big">--.-% (0/0)</div>
+            </div>
+            <div class="counter-actions two-col">
+              <div class="tap-group">
+                <button type="button" class="tap-btn success" data-key="bigSuccess" data-delta="1">
+                  <span class="tap-label">成功</span>
+                  <span class="tap-num" id="val-bigSuccess">0</span>
+                </button>
+                <button type="button" class="undo-btn" data-key="bigSuccess" data-delta="-1" aria-label="④成功を1つ戻す">-1</button>
+              </div>
+              <div class="tap-group">
+                <button type="button" class="tap-btn fail" data-key="bigFail" data-delta="1">
+                  <span class="tap-label">ミス (-10枚)</span>
+                  <span class="tap-num" id="val-bigFail">0</span>
+                </button>
+                <button type="button" class="undo-btn" data-key="bigFail" data-delta="-1" aria-label="④ミスを1つ戻す">-1</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ③ CZ転落 -->
+          <div class="card counter-card" data-accent="cyan">
+            <div class="counter-head">
+              <div>
+                <h2 class="counter-title">③ CZ転落</h2>
+                <p class="counter-desc">転落抽選当選時 / 成功で穢れ恩恵（参考精度）</p>
+              </div>
+              <div class="counter-stat" id="stat-czFall">--.-% (0/0)</div>
+            </div>
+            <div class="counter-actions two-col">
+              <div class="tap-group">
+                <button type="button" class="tap-btn success" data-key="czFallSuccess" data-delta="1">
+                  <span class="tap-label">成功 (穢れ)</span>
+                  <span class="tap-num" id="val-czFallSuccess">0</span>
+                </button>
+                <button type="button" class="undo-btn" data-key="czFallSuccess" data-delta="-1" aria-label="③成功を1つ戻す">-1</button>
+              </div>
+              <div class="tap-group">
+                <button type="button" class="tap-btn fail" data-key="czFallFail" data-delta="1">
+                  <span class="tap-label">ミス</span>
+                  <span class="tap-num" id="val-czFallFail">0</span>
+                </button>
+                <button type="button" class="undo-btn" data-key="czFallFail" data-delta="-1" aria-label="③ミスを1つ戻す">-1</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ② ART突入難易度低 -->
+          <div class="card counter-card" data-accent="emerald">
+            <div class="counter-head">
+              <div>
+                <h2 class="counter-title">② ART突入（難易度低） <span class="tag-exclude">ビタ精度除外</span></h2>
+                <p class="counter-desc">確実50G抽選の成功記録（30G→50G獲得数）</p>
+              </div>
+              <div class="counter-stat" id="stat-artLow">0回</div>
+            </div>
+            <div class="counter-actions one-col">
+              <div class="tap-group">
+                <button type="button" class="tap-btn emerald-btn" data-key="artLowSuccess" data-delta="1">
+                  <span class="tap-label">50G獲得 +1</span>
+                  <span class="tap-num" id="val-artLowSuccess">0</span>
+                </button>
+                <button type="button" class="undo-btn" data-key="artLowSuccess" data-delta="-1" aria-label="②を1つ戻す">-1</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="session-footer-actions">
+          <button type="button" id="btn-reset-draft" class="btn secondary">リセット</button>
+          <button type="button" id="btn-save-session" class="btn primary">この稼働を保存する</button>
+        </div>
+      </section>
+
+      <!-- ==================== 2. グラフ・分析タブ ==================== -->
+      <section id="tab-stats" class="tab-panel" aria-label="分析とグラフ">
+        <div class="filter-bar" role="group" aria-label="機種フィルタ">
+          <button type="button" class="filter-btn active" data-filter="all">全機種合算</button>
+          <button type="button" class="filter-btn" data-filter="umineko2">うみねこ2</button>
+          <button type="button" class="filter-btn" data-filter="higurashi2">ひぐらし祭2</button>
+        </div>
+
+        <div class="period-controls">
+          <div class="granularity-bar" role="group" aria-label="集計単位">
+            <button type="button" class="gran-btn active" data-gran="session">稼働別</button>
+            <button type="button" class="gran-btn" data-gran="day">日別</button>
+            <button type="button" class="gran-btn" data-gran="month">月別</button>
+            <button type="button" class="gran-btn" data-gran="year">年別</button>
+          </div>
+          <div class="period-selects">
+            <select id="stats-year-filter" aria-label="年で絞り込み">
+              <option value="all">すべての年</option>
+            </select>
+            <select id="stats-month-filter" aria-label="月で絞り込み">
+              <option value="all">すべての月</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="card kpi-card">
+            <span class="kpi-label">純ビタ総合精度(①③④)</span>
+            <strong class="kpi-value gold" id="kpi-pure-rate">--.-%</strong>
+            <span class="kpi-sub" id="kpi-pure-detail">0 / 0回</span>
+          </div>
+          <div class="card kpi-card">
+            <span class="kpi-label">主要ビタ精度(①+④)</span>
+            <strong class="kpi-value cyan" id="kpi-impact-rate">--.-%</strong>
+            <span class="kpi-sub" id="kpi-impact-detail">機械割直結指標</span>
+          </div>
+          <div class="card kpi-card">
+            <span class="kpi-label">累計欠損枚数</span>
+            <strong class="kpi-value crimson" id="kpi-total-loss">0枚</strong>
+            <span class="kpi-sub" id="kpi-loss-detail">平均 0枚/稼働</span>
+          </div>
+          <div class="card kpi-card">
+            <span class="kpi-label">ART 50G達成率(①②)</span>
+            <strong class="kpi-value emerald" id="kpi-art50-rate">--.-%</strong>
+            <span class="kpi-sub" id="kpi-art50-detail">0 / 0回</span>
+          </div>
+        </div>
+
+        <div class="card chart-card">
+          <div class="chart-card-head">
+            <div>
+              <h2>成長曲線（純ビタ精度推移）</h2>
+              <p class="chart-subtitle">点・グラフをタップすると詳細を確認できます</p>
+            </div>
+            <div class="chart-legend">
+              <span><i class="legend-line gold"></i>累積</span>
+              <span><i class="legend-line cyan dashed"></i>直近5期間</span>
+              <span><i class="legend-dot muted"></i>期間値</span>
+            </div>
+          </div>
+          <div id="growth-chart-container" class="chart-box"></div>
+          <div id="growth-point-detail" class="point-detail hidden"></div>
+        </div>
+
+        <div class="card chart-card">
+          <div class="chart-card-head">
+            <div>
+              <h2>4項目別 精度比較</h2>
+              <p class="chart-subtitle">弱点（プレッシャーのかかる場面等）の確認</p>
+            </div>
+          </div>
+          <div id="category-chart-container" class="chart-box"></div>
+        </div>
+
+        <div class="card chart-card">
+          <div class="chart-card-head">
+            <div>
+              <h2>欠損枚数の推移</h2>
+              <p class="chart-subtitle">ミスによる期待値ロス（0枚に近いほど完璧）</p>
+            </div>
+            <div class="chart-legend">
+              <span><i class="legend-box crimson"></i>①(-50)</span>
+              <span><i class="legend-box orange"></i>④(-10)</span>
+              <span><i class="legend-box emerald"></i>0枚</span>
+            </div>
+          </div>
+          <div id="loss-chart-container" class="chart-box"></div>
+        </div>
+      </section>
+
+      <!-- ==================== 3. 履歴・管理タブ ==================== -->
+      <section id="tab-history" class="tab-panel" aria-label="履歴とデータ管理">
+        <div class="card data-tools-card">
+          <h2 class="section-heading">バックアップ・データ管理</h2>
+          <p class="data-note">記録と写真はスマホ内に保存されます。JSON保存は写真も含めてバックアップし、CSV出力はスプレッドシート貼り付け用に使えます。</p>
+          <div class="data-btn-grid">
+            <button type="button" id="btn-export-json" class="btn secondary">JSON保存(写真込)</button>
+            <button type="button" id="btn-import-json" class="btn secondary">JSON読込</button>
+            <button type="button" id="btn-export-csv" class="btn secondary">CSV出力</button>
+            <button type="button" id="btn-load-sample" class="btn ghost">サンプル投入</button>
+          </div>
+          <input type="file" id="import-file-input" accept="application/json,.json" hidden>
+          <div class="danger-zone">
+            <button type="button" id="btn-clear-all" class="btn danger-outline">全記録を削除</button>
+          </div>
+        </div>
+
+        <div class="card history-filter-card">
+          <div class="history-header">
+            <h2 class="section-heading" style="margin:0">稼働履歴</h2>
+            <span id="history-count-label" class="history-count">0件</span>
+          </div>
+          <div class="history-filters">
+            <select id="history-year-filter" aria-label="履歴の年">
+              <option value="all">すべての年</option>
+            </select>
+            <select id="history-month-filter" aria-label="履歴の月">
+              <option value="all">すべての月</option>
+            </select>
+            <select id="history-machine-filter" aria-label="履歴の機種">
+              <option value="all">全機種</option>
+              <option value="umineko2">うみねこ2</option>
+              <option value="higurashi2">ひぐらし祭2</option>
+            </select>
+          </div>
+        </div>
+        <div id="history-list" class="history-list"></div>
+      </section>
+    </main>
+
+    <!-- ボトムナビゲーション -->
+    <nav class="bottom-nav" aria-label="メインナビゲーション">
+      <button type="button" class="nav-btn active" data-tab="tab-count">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <span>カウント</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="tab-stats">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M7 15l4-5 4 3 4-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>成長グラフ</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="tab-history">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <span>履歴・保存</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- 編集モーダル -->
+  <div id="edit-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
+    <div class="modal-backdrop" id="edit-modal-backdrop"></div>
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3 id="edit-modal-title">稼働記録の編集</h3>
+        <button type="button" id="btn-close-modal" class="icon-close" aria-label="閉じる">✕</button>
+      </div>
+      <form id="edit-form" class="modal-body">
+        <input type="hidden" id="edit-id">
+        <div class="meta-inputs">
+          <label class="field">
+            <span>機種</span>
+            <select id="edit-machine">
+              <option value="umineko2">Lパチスロうみねこのなく頃に2</option>
+              <option value="higurashi2">Lパチスロひぐらしのなく頃に祭2</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>日付</span>
+            <input type="date" id="edit-date" required>
+          </label>
+        </div>
+        <div class="meta-inputs">
+          <label class="field">
+            <span>総G数(任意)</span>
+            <input type="number" id="edit-games" inputmode="numeric" min="0">
+          </label>
+          <label class="field">
+            <span>メモ</span>
+            <textarea id="edit-memo" rows="2" maxlength="300"></textarea>
+          </label>
+        </div>
+        <div class="photo-attach-row">
+          <button type="button" id="btn-add-edit-photo" class="btn secondary photo-add-btn">
+            📷 写真を追加（最大4枚）
+          </button>
+          <span class="photo-hint" id="edit-photo-count">0 / 4枚</span>
+          <input type="file" id="edit-photo-input" accept="image/*" multiple hidden>
+        </div>
+        <div id="edit-photo-preview" class="photo-strip hidden"></div>
+        <div class="edit-counts-grid">
+          <label class="field"><span>①ART高 成功</span><input type="number" id="edit-artHighSuccess" inputmode="numeric" min="0"></label>
+          <label class="field"><span>①ART高 ミス</span><input type="number" id="edit-artHighFail" inputmode="numeric" min="0"></label>
+          <label class="field"><span>④BIG中 成功</span><input type="number" id="edit-bigSuccess" inputmode="numeric" min="0"></label>
+          <label class="field"><span>④BIG中 ミス</span><input type="number" id="edit-bigFail" inputmode="numeric" min="0"></label>
+          <label class="field"><span>③CZ転落 成功</span><input type="number" id="edit-czFallSuccess" inputmode="numeric" min="0"></label>
+          <label class="field"><span>③CZ転落 ミス</span><input type="number" id="edit-czFallFail" inputmode="numeric" min="0"></label>
+          <label class="field"><span>②ART低 50G獲得</span><input type="number" id="edit-artLowSuccess" inputmode="numeric" min="0"></label>
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="btn-cancel-edit" class="btn secondary">キャンセル</button>
+          <button type="submit" class="btn primary">変更を保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 写真拡大ライトボックス -->
+  <div id="lightbox" class="lightbox hidden" role="dialog" aria-modal="true" aria-label="写真プレビュー">
+    <div class="lightbox-backdrop" id="lightbox-backdrop"></div>
+    <button type="button" id="lightbox-close" class="lightbox-close" aria-label="閉じる">✕</button>
+    <img id="lightbox-img" class="lightbox-img" alt="添付写真">
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="./stats.js"></script>
+  <script src="./photoStore.js"></script>
+  <script src="./charts.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
