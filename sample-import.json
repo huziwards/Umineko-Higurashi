@@ -1,0 +1,32 @@
+[
+  {
+    "date": "2026-11-15",
+    "machine": "umineko2",
+    "games": 4200,
+    "memo": "うみねこ2の過去データ例",
+    "counts": {
+      "artHighSuccess": 5,
+      "artHighFail": 1,
+      "artLowSuccess": 2,
+      "czFallSuccess": 3,
+      "czFallFail": 0,
+      "bigSuccess": 20,
+      "bigFail": 2
+    }
+  },
+  {
+    "date": "2026-11-20",
+    "machine": "higurashi2",
+    "games": 5000,
+    "memo": "ひぐらし祭2の過去データ例",
+    "counts": {
+      "artHighSuccess": 6,
+      "artHighFail": 0,
+      "artLowSuccess": 3,
+      "czFallSuccess": 4,
+      "czFallFail": 1,
+      "bigSuccess": 24,
+      "bigFail": 1
+    }
+  }
+]
